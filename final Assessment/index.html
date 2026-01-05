@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>calculator Assessment</title>
+    <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+    <!-- <div class="main-container">
+        <h1>Calculator Assessment</h1>
+        <input type="text" id="screen" readonly>
+        <br>
+
+        <div>
+            <button id="clear" onclick="clearScreen()">C</button>
+            <button id="parenthesis" onclick="add('()')">()</button>
+            <button id="percentage" onclick="add('%')">%</button>
+            <button id="/" onclick="add('/')">/</button>
+            <button id="remove" onclick="add('Del')">Del</button>
+        </div>
+        <div>
+            <button id="seven" onclick="('7')">7</button>
+            <button id="eight" oncli>8</button>
+            <button></button>
+            <button></button>
+            <button></button>
+        </div>
+        <div>
+            <button></button>
+            <button></button>
+            <button></button>
+            <button></button>
+        </div>
+        <div>
+            <button></button>
+            <button></button>
+            <button></button>
+            <button></button>
+        </div>
+        <div>
+            <button></button>
+            <button></button>
+            <button></button>
+            <button></button>
+        </div>
+
+    </div> -->
+    
+
+    <!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Array + Object Calculator</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #ec7575;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+
+    .calculator {
+      background: #7e2020;
+      padding: 20px;
+      border-radius: 10px;
+      width: 280px;
+    }
+
+    .display {
+      background: #b1aeae;
+      color: #0f0;
+      padding: 15px;
+      font-size: 20px;
+      text-align: right;
+      margin-bottom: 10px;
+      min-height: 30px;
+      overflow-x: auto;
+    }
+
+    .buttons {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    button {
+      padding: 15px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    .operator { background: #ff9800; border-radius: 5px;}
+    .equal { background: #4caf50; grid-column: span 2; border-radius: 30px;}
+    .clear { background: #f44336;border-radius: 10px; }
+    .del { background: #9e9e9e; border-radius: 10px;}
+  </style>
+</head>
+<body>
+
+<div class="calculator">
+  <div class="display" id="display">0</div>
+
+  <div class="buttons">
+    <button class="clear" onclick="onClear()">C</button>
+    <button class="del" onclick="onDelete()">DEL</button>
+    <button onclick="onParen('(')">(</button>
+    <button onclick="onParen(')')">)</button>
+
+    <button onclick="onDigit('7')">7</button>
+    <button onclick="onDigit('8')">8</button>
+    <button onclick="onDigit('9')">9</button>
+    <button class="operator" onclick="onOperator('/')">/</button>
+
+    <button onclick="onDigit('4')">4</button>
+    <button onclick="onDigit('5')">5</button>
+    <button onclick="onDigit('6')">6</button>
+    <button class="operator" onclick="onOperator('*')">*</button>
+
+    <button onclick="onDigit('1')">1</button>
+    <button onclick="onDigit('2')">2</button>
+    <button onclick="onDigit('3')">3</button>
+    <button class="operator" onclick="onOperator('-')">-</button>
+
+    <button onclick="onDigit('0')">0</button>
+    <button onclick="onDecimal()">.</button>
+    <button class="equal" onclick="onEquals()">=</button>
+    <button class="operator" onclick="onOperator('+')">+</button>
+  </div>
+</div>
+
+<script>
+/* =========================
+   OPERATOR OBJECT MAP
+========================= */
+const operators = {
+  '+': { precedence: 1, assoc: 'L', fn: (a, b) => a + b },
+  '-': { precedence: 1, assoc: 'L', fn: (a, b) => a - b },
+  '*': { precedence: 2, assoc: 'L', fn: (a, b) => a * b },
+  '/': {
+    precedence: 2,
+    assoc: 'L',
+    fn: (a, b) => {
+      if (b === 0) throw new Error('Cannot divide by zero');
+      return a / b;
+    }
+  }
+};
+
+/* =========================
+   STATE OBJECT
+========================= */
+const state = {
+  displayValue: '0',
+  tokens: [],
+  currentNumber: '',
+  error: null
+};
+
+/* =========================
+   UI UPDATE
+========================= */
+function updateDisplay() {
+  document.getElementById('display').textContent =
+    state.error ? state.error : state.displayValue;
+}
+
+/* =========================
+   INPUT HANDLERS
+========================= */
+function onDigit(d) {
+  if (state.error) return;
+  state.currentNumber += d;
+  state.displayValue = state.tokens.join(' ') + state.currentNumber;
+  updateDisplay();
+}
+
+function onDecimal() {
+  if (state.error) return;
+  if (!state.currentNumber.includes('.')) {
+    state.currentNumber = state.currentNumber || '0';
+    state.currentNumber += '.';
+    updateDisplay();
+  }
+}
+
+function onOperator(op) {
+  if (state.error) return;
+
+  // Handle negative numbers
+  if (
+    state.currentNumber === '' &&
+    (state.tokens.length === 0 || state.tokens[state.tokens.length - 1] === '(')
+    && op === '-'
+  ) {
+    state.currentNumber = '-';
+    updateDisplay();
+    return;
+  }
+
+  if (state.currentNumber !== '') {
+    state.tokens.push(state.currentNumber);
+    state.currentNumber = '';
+  }
+
+  const last = state.tokens[state.tokens.length - 1];
+  if (operators[last]) {
+    state.tokens[state.tokens.length - 1] = op; // replace operator
+  } else {
+    state.tokens.push(op);
+  }
+
+  state.displayValue = state.tokens.join(' ');
+  updateDisplay();
+}
+
+function onParen(p) {
+  if (state.error) return;
+
+  if (state.currentNumber !== '') {
+    state.tokens.push(state.currentNumber);
+    state.currentNumber = '';
+  }
+
+  state.tokens.push(p);
+  state.displayValue = state.tokens.join(' ');
+  updateDisplay();
+}
+
+function onDelete() {
+  if (state.error) return; 
+
+  if (state.currentNumber) {
+    state.currentNumber = state.currentNumber.slice(0, -1);
+  } else {
+    state.tokens.pop();
+  }
+
+  state.displayValue = state.tokens.join(' ') + state.currentNumber;
+  updateDisplay();
+}
+
+function onClear() {
+  state.tokens = [];
+  state.currentNumber = '';
+  state.displayValue = '0';
+  state.error = null;
+  updateDisplay();
+}
+
+function onEquals() {
+  if (state.error) return;
+
+  if (state.currentNumber !== '') {
+    state.tokens.push(state.currentNumber);
+    state.currentNumber = '';
+  }
+
+  if (state.tokens.length === 0) {
+    state.error = 'Nothing to evaluate';
+    updateDisplay();
+    return;
+  }
+
+  try {
+    const result = evaluateTokens(state.tokens);
+    state.tokens = [];
+    state.displayValue = String(result);
+    updateDisplay();
+  } catch (e) {
+    state.error = e.message;
+    updateDisplay();
+  }
+}
+
+/* =========================
+   TWO-STACK EVALUATOR
+========================= */
+function evaluateTokens(tokens) {
+  const values = [];
+  const ops = [];
+
+  function applyOp() {
+    const op = ops.pop();
+    const b = values.pop();
+    const a = values.pop();
+    values.push(operators[op].fn(a, b));
+  }
+
+  for (let token of tokens) {
+    if (!isNaN(token)) {
+      values.push(parseFloat(token));
+    } else if (token === '(') {
+      ops.push(token);
+    } else if (token === ')') {
+      while (ops.length && ops[ops.length - 1] !== '(') {
+        applyOp();
+      }
+      if (!ops.length) throw new Error('Mismatched parentheses');
+      ops.pop();
+    } else if (operators[token]) {
+      while (
+        ops.length &&
+        operators[ops[ops.length - 1]] &&
+        operators[ops[ops.length - 1]].precedence >= operators[token].precedence
+      ) {
+        applyOp();
+      }
+      ops.push(token);
+    } else {
+      throw new Error('Invalid token');
+    }
+  }
+
+  while (ops.length) {
+    if (ops[ops.length - 1] === '(') throw new Error('Mismatched parentheses');
+    applyOp();
+  }
+
+  return values[0];
+}
+</script>
+
+</body>
+</html>
+
+    <script src="./script.js"></script>
+</body>
+</html>
